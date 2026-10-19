@@ -1,0 +1,45 @@
+[Unit]
+Description=MOSS native C++ asynchronous job API
+After=local-fs.target network.target moss-worker.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=moss
+Group=moss
+WorkingDirectory=/var/lib/moss-longform
+StateDirectory=moss-longform
+StateDirectoryMode=0700
+ExecStart=/opt/moss-longform/current/bin/moss-service --config /opt/moss-longform/current/config.json serve
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=20
+KillMode=control-group
+MemoryHigh=256M
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=64
+LimitNOFILE=256
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=moss-api
+
+[Install]
+WantedBy=multi-user.target

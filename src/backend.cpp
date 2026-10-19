@@ -87,9 +87,9 @@ void init() {
                 }
             }
             if (!g_backend) {
-                MT_LOGW("backend: MTD_DEVICE=%s requested but no "
-                            "matching device registered — falling back",
-                            env);
+                MT_LOGE("backend: MTD_DEVICE=%s requested but no matching device registered", env);
+                g_name = "none";
+                return;
             }
         }
     }

@@ -1,0 +1,20 @@
+{
+  "youtube-karpathy333": {
+    "url": "https://www.youtube.com/watch?v=cdiD-9MMpb0",
+    "title": "Lex Fridman Podcast #333 — Andrej Karpathy",
+    "language": "en",
+    "start_seconds": 1200,
+    "duration_seconds": 1800,
+    "max_new_tokens": 16000,
+    "reference": "Platform en-US subtitles: auxiliary reference, not human-verified ground truth"
+  },
+  "bilibili-aiwanxiang05": {
+    "url": "https://www.bilibili.com/video/BV1f2EF61Eq3/",
+    "title": "AI 万象谈 EP05 — 对话假想核儿",
+    "language": "zh",
+    "start_seconds": 0,
+    "duration_seconds": 2207,
+    "max_new_tokens": 32768,
+    "reference": "No verified reference transcript or speaker annotation"
+  }
+}

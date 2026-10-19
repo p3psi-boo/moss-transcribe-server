@@ -1,0 +1,24 @@
+{
+  "upstream_code": "190a569c13b4b247450f2fb3b2a431244e84833e",
+  "ggml": "eced84c86f8b012c752c016f7fe789adea168e1e",
+  "reference_model": {
+    "repo": "OpenMOSS-Team/MOSS-Transcribe-Diarize",
+    "revision": "704aa4a9c304e8520be88901e0d1960158ef5b15"
+  },
+  "parity_model": {
+    "repo": "mudler/moss-transcribe.cpp-gguf",
+    "revision": "54e4bbd17da3f84adf1c1bcf7791b9b9266f741e",
+    "filename": "moss-transcribe-f16.gguf",
+    "bytes": 1833647104,
+    "sha256": "88a9518ccd9c7d04a3ebc2c49174f47cebe528096f949760942bc31f7ebe8046",
+    "purpose": "Unquantized-weight control for chunking/kernel numerical tests."
+  },
+  "smoke_model": {
+    "repo": "mudler/moss-transcribe.cpp-gguf",
+    "revision": "54e4bbd17da3f84adf1c1bcf7791b9b9266f741e",
+    "filename": "moss-transcribe-q8_0.gguf",
+    "bytes": 986881024,
+    "sha256": "ed6c35d0d527c5d03171c3eb448e2150a42c76a51e3e73aa821e351c3da8307c",
+    "purpose": "Pinned upstream conversion for smoke tests; not an accuracy certification."
+  }
+}

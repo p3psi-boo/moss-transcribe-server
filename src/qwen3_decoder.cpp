@@ -5,6 +5,7 @@
 #include "common.hpp"   // MT_LOGE
 
 #include <cmath>
+#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <vector>
@@ -15,7 +16,15 @@ Qwen3Decoder::~Qwen3Decoder() {
     if (kv_buffer_) ggml_backend_buffer_free(kv_buffer_);
 }
 
-bool Qwen3Decoder::load(const ModelLoader& m, int max_seq) {
+bool Qwen3Decoder::load(const ModelLoader& m, int max_seq, const DecoderOptions& options) {
+    if (m_ || options.prefill_chunk < 0 ||
+        (options.kv_type != GGML_TYPE_F32 && options.kv_type != GGML_TYPE_F16 &&
+         options.kv_type != GGML_TYPE_Q8_0) ||
+        (options.kv_type == GGML_TYPE_Q8_0 && !options.tiled_attention)) {
+        MT_LOGE("Qwen3Decoder: invalid options or decoder already loaded");
+        return false;
+    }
+    options_ = options;
     m_        = &m;
     max_seq_  = max_seq;
     past_len_ = 0;
@@ -35,7 +44,8 @@ bool Qwen3Decoder::load(const ModelLoader& m, int max_seq) {
     hp_.use_rope     = true;
 
     if (hp_.hidden <= 0 || hp_.n_layers <= 0 || hp_.n_heads <= 0 ||
-        hp_.n_kv_heads <= 0 || hp_.head_dim <= 0 || max_seq_ <= 0) {
+        hp_.n_kv_heads <= 0 || hp_.head_dim <= 0 || max_seq_ <= 0 ||
+        max_seq_ > c.text_max_pos || hp_.head_dim % ggml_blck_size(options_.kv_type) != 0) {
         MT_LOGE("Qwen3Decoder: bad hparams");
         return false;
     }
@@ -57,14 +67,23 @@ bool Qwen3Decoder::load(const ModelLoader& m, int max_seq) {
     // Persistent device-resident K/V cache: 2 tensors per layer,
     // [head_dim, n_kv_heads, max_seq, 1].
     const int L = hp_.n_layers;
+    const size_t kv_bytes = 2 * size_t(L) * ggml_row_size(options_.kv_type, hp_.head_dim)
+                           * hp_.n_kv_heads * max_seq_;
+    if (kv_bytes > options_.max_kv_bytes) {
+        MT_LOGE("KV budget exceeded: need %zu bytes, budget %zu", kv_bytes, options_.max_kv_bytes);
+        return false;
+    }
+    MT_LOGI("decoder: kv=%s bytes=%zu max_seq=%d prefill_chunk=%d attention=%s",
+            ggml_type_name(options_.kv_type), kv_bytes, max_seq_, options_.prefill_chunk,
+            options_.tiled_attention ? "tiled" : "eager");
     kv_ctx_ = make_ctx(ggml_tensor_overhead() * (size_t)(2 * L) + 1024, /*no_alloc=*/true);
     if (!kv_ctx_) return false;
     k_cache_.assign(L, nullptr);
     v_cache_.assign(L, nullptr);
     for (int l = 0; l < L; ++l) {
-        k_cache_[l] = ggml_new_tensor_4d(kv_ctx_.get(), GGML_TYPE_F32,
+        k_cache_[l] = ggml_new_tensor_4d(kv_ctx_.get(), options_.kv_type,
                                          hp_.head_dim, hp_.n_kv_heads, max_seq_, 1);
-        v_cache_[l] = ggml_new_tensor_4d(kv_ctx_.get(), GGML_TYPE_F32,
+        v_cache_[l] = ggml_new_tensor_4d(kv_ctx_.get(), options_.kv_type,
                                          hp_.head_dim, hp_.n_kv_heads, max_seq_, 1);
     }
     kv_buffer_ = allocate_ctx_tensors(kv_ctx_.get());
@@ -82,15 +101,16 @@ void Qwen3Decoder::reset() {
     past_len_ = 0;  // views are bounded by past_len_; stale cache bytes are never read
 }
 
-bool Qwen3Decoder::run(const std::vector<float>& embeds, int T,
-                       std::vector<float>* out_hidden) {
+bool Qwen3Decoder::run(const float* embeds, int T,
+                       std::vector<float>* out_hidden, bool last_only) {
     const int L    = hp_.n_layers;
     const int H    = hp_.hidden;
     const int past = past_len_;
     const int kv   = past + T;
 
-    if (embeds.size() < (size_t)H * T) { MT_LOGE("Qwen3Decoder: embeds too small"); return false; }
-    if (past + T > max_seq_) { MT_LOGE("Qwen3Decoder: sequence exceeds max_seq"); return false; }
+    if (!embeds || T <= 0 || T > max_seq_ - past) {
+        MT_LOGE("Qwen3Decoder: invalid input or sequence exceeds max_seq"); return false;
+    }
 
     auto cctx = make_ctx_buf(scratch_.data(), scratch_.size(), /*no_alloc=*/true);
     struct ggml_context* ctx = cctx.get();
@@ -112,18 +132,20 @@ bool Qwen3Decoder::run(const std::vector<float>& embeds, int T,
     struct ggml_tensor* h = x;
     for (int l = 0; l < L; ++l) {
         auto lo = qwen3_layer_forward(ctx, h, pos, mask, /*k_past=*/nullptr, /*v_past=*/nullptr,
-                                      layers_[l], hp_, gf, k_cache_[l], v_cache_[l], past);
+                                      layers_[l], hp_, gf, k_cache_[l], v_cache_[l], past,
+                                      options_.tiled_attention);
         h = lo.y;
     }
 
     // Final RMSNorm on ALL positions -> [H, T].
+    if (last_only) h = ggml_view_2d(ctx, h, H, 1, h->nb[1], size_t(T - 1) * h->nb[1]);
     struct ggml_tensor* y = ggml_mul(ctx, ggml_rms_norm(ctx, h, hp_.rms_eps), output_norm_);
     ggml_set_output(y);
     ggml_build_forward_expand(gf, y);
 
     const float ninf = -std::numeric_limits<float>::infinity();
     auto set_inputs = [&]() {
-        ggml_backend_tensor_set(x, embeds.data(), 0, (size_t)H * T * sizeof(float));
+        ggml_backend_tensor_set(x, embeds, 0, (size_t)H * T * sizeof(float));
 
         std::vector<int32_t> p(T);
         for (int i = 0; i < T; ++i) p[i] = past + i;
@@ -142,20 +164,42 @@ bool Qwen3Decoder::run(const std::vector<float>& embeds, int T,
     if (!compute_graph_with_inputs(gf, set_inputs)) return false;
 
     past_len_ = kv;
-    out_hidden->resize((size_t)H * T);
-    ggml_backend_tensor_get(y, out_hidden->data(), 0, (size_t)H * T * sizeof(float));
+    out_hidden->resize((size_t)H * (last_only ? 1 : T));
+    ggml_backend_tensor_get(y, out_hidden->data(), 0, out_hidden->size() * sizeof(float));
     return true;
 }
 
 bool Qwen3Decoder::prefill(const std::vector<float>& embeds, int S,
                            std::vector<float>* all_hidden) {
+    return prefill_impl(embeds, S, all_hidden, false);
+}
+
+bool Qwen3Decoder::prefill_last(const std::vector<float>& embeds, int S,
+                                std::vector<float>* last_hidden) {
+    return prefill_impl(embeds, S, last_hidden, true);
+}
+
+bool Qwen3Decoder::prefill_impl(const std::vector<float>& embeds, int S,
+                                std::vector<float>* out, bool last_only) {
+    if (!out || S <= 0 || S > max_seq_ || embeds.size() != size_t(S) * hp_.hidden) return false;
     reset();
-    return run(embeds, S, all_hidden);
+    out->clear();
+    const int chunk = options_.prefill_chunk > 0 ? options_.prefill_chunk : S;
+    if (!last_only) out->reserve(embeds.size());
+    for (int start = 0; start < S; start += chunk) {
+        const int n = std::min(chunk, S - start);
+        std::vector<float> part;
+        if (!run(embeds.data() + size_t(start) * hp_.hidden, n, &part, last_only)) return false;
+        if (last_only) *out = std::move(part);
+        else out->insert(out->end(), part.begin(), part.end());
+        if (S > chunk) MT_LOGI("prefill: %d/%d", start + n, S);
+    }
+    return true;
 }
 
 std::vector<float> Qwen3Decoder::decode_one(const std::vector<float>& embed) {
     std::vector<float> hidden;
-    if (!run(embed, 1, &hidden)) hidden.clear();
+    if (embed.size() != size_t(hp_.hidden) || !run(embed.data(), 1, &hidden)) hidden.clear();
     return hidden;
 }
 

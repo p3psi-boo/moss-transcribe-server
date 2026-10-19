@@ -1,0 +1,34 @@
+[
+  {
+    "file": "httplib.h",
+    "repository": "yhirose/cpp-httplib",
+    "tag": "v0.62.0",
+    "revision": "74ef3c42188acd6391f027c4337fb0e1a68c0024",
+    "url": "https://raw.githubusercontent.com/yhirose/cpp-httplib/74ef3c42188acd6391f027c4337fb0e1a68c0024/httplib.h",
+    "sha256": "2d02fed52c7ddc501bbc489c770bcd7e4e92cf257a59c0b9048d59133bdaf7a0"
+  },
+  {
+    "file": "httplib.LICENSE",
+    "repository": "yhirose/cpp-httplib",
+    "tag": "v0.62.0",
+    "revision": "74ef3c42188acd6391f027c4337fb0e1a68c0024",
+    "url": "https://raw.githubusercontent.com/yhirose/cpp-httplib/74ef3c42188acd6391f027c4337fb0e1a68c0024/LICENSE",
+    "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+  },
+  {
+    "file": "json.hpp",
+    "repository": "nlohmann/json",
+    "tag": "v3.12.0",
+    "revision": "55f93686c01528224f448c19128836e7df245f72",
+    "url": "https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/single_include/nlohmann/json.hpp",
+    "sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63"
+  },
+  {
+    "file": "json.LICENSE",
+    "repository": "nlohmann/json",
+    "tag": "v3.12.0",
+    "revision": "55f93686c01528224f448c19128836e7df245f72",
+    "url": "https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/LICENSE.MIT",
+    "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
+  }
+]

@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Source hygiene and dependency hashes
+        run: python3 scripts/check-public.py
+      - name: Shell and Python syntax
+        run: |
+          find scripts deploy -type f \( -name '*.sh' -o -name mossctl \) -print0 | xargs -0 -n1 bash -n
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          for root in ('scripts', 'tests/service'):
+              for p in Path(root).glob('*.py'):
+                  ast.parse(p.read_text(), filename=str(p))
+          PY
+
+  native-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake build-essential libssl-dev libsqlite3-dev
+      - name: Build native serving runtime and fake inference child
+        run: |
+          cmake -S service/native -B build-service -DCMAKE_BUILD_TYPE=Release -DMOSS_SERVICE_TESTS=ON
+          cmake --build build-service --parallel 2
+      - name: Native process integration tests (no model or GPU)
+        run: python3 tests/service/test_native.py
+
+  inference-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build build-essential
+      - name: Build CPU inference and model-independent tests
+        run: |
+          cmake -S . -B build-cpu -G Ninja -DMT_BUILD_TESTS=ON -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-cpu --parallel 2
+      - name: Model-independent checks
+        env:
+          MTD_DEVICE: cpu
+        run: ctest --test-dir build-cpu -LE model --output-on-failure

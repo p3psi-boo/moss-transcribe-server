@@ -15,6 +15,7 @@
 //   - applies the tied lm_head (token_embd.weight @ hidden) on demand.
 
 #include "qwen3.hpp"
+#include "decoder_options.hpp"
 #include "model_loader.hpp"
 #include "ggml_extend.hpp"   // GgmlCtxPtr
 #include "ggml-backend.h"    // ggml_backend_buffer_t
@@ -33,7 +34,7 @@ public:
 
     // Build hparams from m.config(), load layers + token_embd + output_norm,
     // and allocate the persistent K/V cache for up to max_seq positions.
-    bool load(const ModelLoader& m, int max_seq);
+    bool load(const ModelLoader& m, int max_seq, const DecoderOptions& options = {});
 
     int hidden() const { return hp_.hidden; }
     const Qwen3Hparams& hparams() const { return hp_; }
@@ -42,6 +43,9 @@ public:
     // s's hidden vector). Resets the cache to position 0. Writes the per-position
     // final-RMSNorm'd hidden states (token-major S*hidden) into *all_hidden.
     bool prefill(const std::vector<float>& embeds, int S, std::vector<float>* all_hidden);
+
+    // Production path: only return the final row, not all prompt hidden states.
+    bool prefill_last(const std::vector<float>& embeds, int S, std::vector<float>* last_hidden);
 
     // Tied lm_head: logits = token_embd.weight @ hidden_row -> [vocab].
     std::vector<float> logits_from_hidden(const std::vector<float>& hidden_row);
@@ -54,7 +58,9 @@ public:
     int  past_len() const { return past_len_; }
 
 private:
-    bool run(const std::vector<float>& embeds, int T, std::vector<float>* out_hidden);
+    bool run(const float* embeds, int T, std::vector<float>* out_hidden, bool last_only = false);
+    bool prefill_impl(const std::vector<float>& embeds, int S,
+                      std::vector<float>* out_hidden, bool last_only);
 
     Qwen3Hparams hp_{};
     std::vector<Qwen3Layer> layers_;
@@ -62,6 +68,7 @@ private:
     struct ggml_tensor* token_embd_  = nullptr;   // [hidden, vocab] — tied lm_head
     const ModelLoader* m_ = nullptr;
     int max_seq_ = 0, past_len_ = 0;
+    DecoderOptions options_;
 
     // Device-resident per-layer K/V cache: [head_dim, n_kv_heads, max_seq, 1].
     GgmlCtxPtr kv_ctx_;

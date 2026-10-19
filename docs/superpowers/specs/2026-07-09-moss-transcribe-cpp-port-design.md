@@ -1,5 +1,7 @@
 # moss-transcribe.cpp — Design Spec
 
+> Historical upstream design material, retained for provenance; not the current server runbook. Local paths have been replaced with `WORKSPACE`.
+
 **Date:** 2026-07-09
 **Status:** Approved (brainstorming), pending implementation plan
 **Goal:** A loyal, numerically-faithful C++/ggml port of

@@ -1,5 +1,7 @@
 # moss-transcribe.cpp — Phase 2: Tokenizer, Decode & E2E Transcription (M4–M5) Implementation Plan
 
+> Historical upstream design material, retained for provenance; not the current server runbook. Local paths have been replaced with `WORKSPACE`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** Complete the model to a **working end-to-end transcription from a fixture that matches the upstream PyTorch output**: Qwen2 BPE tokenizer → audio-span builder with time markers (bit-exact `input_ids`) → Qwen3-0.6B decoder (parity vs reference logits) → masked_scatter fusion → greedy generate → `transcribe` CLI whose text equals `baseline.text`.
@@ -48,8 +50,8 @@ tests/test_fusion.cpp, test_generate_e2e.cpp
 - [ ] **Step 1: Vendor `de_tokenizer.{hpp,cpp}` → `tokenizer.{hpp,cpp}`**
 
 ```bash
-cp /home/mudler/_git/moss-tts.cpp/src/de_tokenizer.hpp src/tokenizer.hpp
-cp /home/mudler/_git/moss-tts.cpp/src/de_tokenizer.cpp src/tokenizer.cpp
+cp WORKSPACE/moss-tts.cpp/src/de_tokenizer.hpp src/tokenizer.hpp
+cp WORKSPACE/moss-tts.cpp/src/de_tokenizer.cpp src/tokenizer.cpp
 ```
 Adapt: class `DeTokenizer` → `mt::Tokenizer`; it reads GGUF keys `tokenizer.tokens`, `tokenizer.token_type`, `tokenizer.merges`, `tokenizer.special_tokens_ids`, `tokenizer.special_tokens_text`, `tokenizer.bos_id/eos_id/pad_id` — these are exactly what the Phase-1 converter wrote, so `load(const mt::ModelLoader&)` works against `models/moss-transcribe-f32.gguf`. Keep the byte-level BPE core and the Qwen2 pre-tokenizer regex approximation intact. Add `token_to_id(const std::string&)` (lookup in the token→id map) if not present.
 
@@ -182,8 +184,8 @@ Expected: bit-exact for both. This gate simultaneously validates the tokenizer's
 
 - [ ] **Step 1: Vendor qwen3 layer-forward + loader**
 ```bash
-cp /home/mudler/_git/moss-tts.cpp/src/qwen3.hpp src/qwen3.hpp
-cp /home/mudler/_git/moss-tts.cpp/src/qwen3.cpp src/qwen3.cpp
+cp WORKSPACE/moss-tts.cpp/src/qwen3.hpp src/qwen3.hpp
+cp WORKSPACE/moss-tts.cpp/src/qwen3.cpp src/qwen3.cpp
 ```
 Adapt namespace to `mt`. Keep `Qwen3Hparams`, `Qwen3Layer`, `qwen3_load_layer(m, "qwen3", i, &layer)` (reads `qwen3.blk.{i}.*.weight`), and `qwen3_layer_forward(...)` — the NEOX RoPE, per-head q_norm/k_norm before RoPE, GQA-via-broadcast, `GGML_PREC_F32` scores, SwiGLU. Do NOT change the math.
 

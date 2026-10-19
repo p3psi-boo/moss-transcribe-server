@@ -1,5 +1,6 @@
 #include "qwen3.hpp"
 #include "backend.hpp"
+#include "attention.hpp"
 
 #include <cmath>
 
@@ -8,14 +9,6 @@ namespace mt {
 namespace {
 
 constexpr int kQwen3RopeMode = GGML_ROPE_TYPE_NEOX;
-
-inline struct ggml_tensor* maybe_cont(struct ggml_context* ctx, struct ggml_tensor* t) {
-    // ggml_mul_mat asserts !ggml_is_transposed(a) (nb[0] <= nb[1]). A transpose
-    // of a [hd, seq_kv=1, ...] tensor has ne0=1, which ggml_is_contiguous still
-    // reports as contiguous even though nb[0] > nb[1] — so check transposed too.
-    // This is the single-key depth-decode case (seq_kv == 1, no KV cache).
-    return (ggml_is_contiguous(t) && !ggml_is_transposed(t)) ? t : ggml_cont(ctx, t);
-}
 
 // RMSNorm over ne0, scaled by weight (broadcasts over the higher dims).
 inline struct ggml_tensor* rms_norm(struct ggml_context* ctx, struct ggml_tensor* x,
@@ -59,7 +52,7 @@ Qwen3LayerOut qwen3_layer_forward(struct ggml_context* ctx, struct ggml_tensor* 
                                   const Qwen3Layer& w, const Qwen3Hparams& hp,
                                   struct ggml_cgraph* gf,
                                   struct ggml_tensor* k_cache, struct ggml_tensor* v_cache,
-                                  int past_seq) {
+                                  int past_seq, bool tiled_attention) {
     const int hd     = hp.head_dim;
     const int n_h    = hp.n_heads;
     const int n_kv_h = hp.n_kv_heads;
@@ -134,14 +127,7 @@ Qwen3LayerOut qwen3_layer_forward(struct ggml_context* ctx, struct ggml_tensor* 
 
     const float scale = 1.0f / std::sqrt(static_cast<float>(hd));
 
-    struct ggml_tensor* scores = ggml_mul_mat(ctx, k_p, q_p);
-    ggml_mul_mat_set_prec(scores, GGML_PREC_F32);
-    struct ggml_tensor* attn = ggml_soft_max_ext(ctx, scores, mask, scale, /*max_bias=*/0.0f);
-
-    struct ggml_tensor* v_t = maybe_cont(ctx, ggml_transpose(ctx, v_p));  // [seq_kv, hd, n_kv, b]
-    struct ggml_tensor* o   = ggml_mul_mat(ctx, v_t, attn);
-
-    o = ggml_permute(ctx, o, 0, 2, 1, 3);
+    struct ggml_tensor* o = attention(ctx, q_p, k_p, v_p, mask, scale, tiled_attention);
     o = ggml_cont_2d(ctx, o, n_h * hd, n_tokens * n_batch);
     if (n_batch > 1) o = ggml_reshape_3d(ctx, o, n_h * hd, n_tokens, n_batch);
 

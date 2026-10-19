@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstring>
 #include <mutex>
+#include <chrono>
 
 namespace mt {
 
@@ -205,13 +206,15 @@ std::vector<int32_t> greedy_generate(Qwen3Decoder& dec, ModelLoader& m,
     }
 
     std::vector<float> hid;
-    if (!dec.prefill(fused, seq, &hid)) { MT_LOGE("greedy_generate: prefill failed"); return ids; }
-    if ((int)hid.size() < H * seq) { MT_LOGE("greedy_generate: short prefill hidden"); return ids; }
+    const auto started = std::chrono::steady_clock::now();
+    if (!dec.prefill_last(fused, seq, &hid)) { MT_LOGE("greedy_generate: prefill failed"); return ids; }
+    if ((int)hid.size() != H) { MT_LOGE("greedy_generate: short prefill hidden"); return ids; }
 
     // Logits from the last prefilled position.
     std::vector<float> last(hid.end() - H, hid.end());
     std::vector<float> logits = dec.logits_from_hidden(last);
     if (logits.empty()) { MT_LOGE("greedy_generate: logits failed"); return ids; }
+    const auto prefilled = std::chrono::steady_clock::now();
 
     ids.reserve((size_t)max_new);
     for (;;) {
@@ -227,6 +230,10 @@ std::vector<int32_t> greedy_generate(Qwen3Decoder& dec, ModelLoader& m,
         logits = dec.logits_from_hidden(h1);
         if (logits.empty()) { MT_LOGE("greedy_generate: logits failed"); break; }
     }
+    const auto finished = std::chrono::steady_clock::now();
+    std::fprintf(stderr, "MTD_GENERATION {\"prefill_seconds\":%.6f,\"decode_seconds\":%.6f}\n",
+                 std::chrono::duration<double>(prefilled - started).count(),
+                 std::chrono::duration<double>(finished - prefilled).count());
     return ids;
 }
 

@@ -1,5 +1,7 @@
 # moss-transcribe.cpp — Phase 1: Foundation & Audio Front-End (M0–M3) Implementation Plan
 
+> Historical upstream design material, retained for provenance; not the current server runbook. Local paths have been replaced with `WORKSPACE`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stand up the repo, the metadata-driven GGUF converter, the reference-dump parity harness, and the audio front-end path (`audio_io → mel → whisper_encoder → audio_adaptor`) proven numerically equal to the PyTorch reference — i.e. produce correct audio embeds `(N,1024)` from a wav.
@@ -71,7 +73,7 @@ Bootstrap a buildable empty library + `info`-less CLI stub so every later task h
 - [ ] **Step 1: Add ggml submodule (pinned) and .gitmodules**
 
 ```bash
-cd /home/mudler/_git/moss-transcribe.cpp
+cd WORKSPACE/moss-transcribe.cpp
 git submodule add https://github.com/ggml-org/ggml third_party/ggml
 cd third_party/ggml && git checkout master && git rev-parse HEAD && cd ../..
 # Pin: record the SHA in .gitmodules comment and commit the gitlink
@@ -148,9 +150,9 @@ endif()
 
 Copy from moss-tts.cpp and trim the `include/moss_tts.h` dependency:
 ```bash
-cp /home/mudler/_git/moss-tts.cpp/src/common.hpp     src/common.hpp
-cp /home/mudler/_git/moss-tts.cpp/src/common.cpp     src/common.cpp
-cp /home/mudler/_git/moss-tts.cpp/src/ggml_extend.hpp src/ggml_extend.hpp
+cp WORKSPACE/moss-tts.cpp/src/common.hpp     src/common.hpp
+cp WORKSPACE/moss-tts.cpp/src/common.cpp     src/common.cpp
+cp WORKSPACE/moss-tts.cpp/src/ggml_extend.hpp src/ggml_extend.hpp
 ```
 Adapt: replace the `moss_log_level` enum dependency with a local enum in `common.hpp`, rename macros `MOSS_LOG*`→`MT_LOG*`, put everything in `namespace mt`. `ggml_extend.hpp` provides `mt::make_ctx`, `mt::make_ctx_buf`, `mt::linear(ctx,W,b,x)`, `mt::layer_norm(ctx,x,w,b,eps)` — keep these signatures.
 
@@ -210,10 +212,10 @@ Bring in the GGUF loader and backend so we can read a model file and its metadat
 - [ ] **Step 1: Vendor backend + model_loader from moss-tts, adapt prefixes**
 
 ```bash
-cp /home/mudler/_git/moss-tts.cpp/src/backend.hpp      src/backend.hpp
-cp /home/mudler/_git/moss-tts.cpp/src/backend.cpp      src/backend.cpp
-cp /home/mudler/_git/moss-tts.cpp/src/model_loader.hpp src/model_loader.hpp
-cp /home/mudler/_git/moss-tts.cpp/src/model_loader.cpp src/model_loader.cpp
+cp WORKSPACE/moss-tts.cpp/src/backend.hpp      src/backend.hpp
+cp WORKSPACE/moss-tts.cpp/src/backend.cpp      src/backend.cpp
+cp WORKSPACE/moss-tts.cpp/src/model_loader.hpp src/model_loader.hpp
+cp WORKSPACE/moss-tts.cpp/src/model_loader.cpp src/model_loader.cpp
 ```
 Adapt: namespace → `mt`; env `MOSS_TTS_BACKEND`→`MTD_DEVICE`; compile flags `MOSS_TTS_HAVE_*`→`MT_HAVE_*`; keep the public signatures listed in Interfaces. Keep `promote_small_f16_to_f32` (norms/biases must be f32 on CPU).
 
@@ -513,7 +515,7 @@ Dump reference tensors from the real model into `baseline.gguf`, and add the C++
 - [ ] **Step 1: Vendor `tests/parity.hpp` from parakeet, adapt namespace**
 
 ```bash
-cp /home/mudler/_git/parakeet.cpp/tests/parity.hpp tests/parity.hpp
+cp WORKSPACE/parakeet.cpp/tests/parity.hpp tests/parity.hpp
 ```
 Adapt: `namespace pktest`→`mttest`. `compare()` computes and prints max/mean abs-diff AND cosine similarity; returns pass if `max_abs<=atol OR (cos>=0.99999 AND max_abs<=rtol*std)`. Add cosine to `compare` if not present:
 ```cpp
@@ -582,7 +584,7 @@ Also compute `lm_hidden` by capturing `out.hidden_states[-1]` (pass `output_hidd
 Run:
 ```bash
 mkdir -p tests/fixtures
-cp /home/mudler/_git/whisper.cpp/samples/jfk.wav tests/fixtures/short.wav
+cp WORKSPACE/whisper.cpp/samples/jfk.wav tests/fixtures/short.wav
 # long fixture: concatenate short 4x (>30s) to force multi-chunk + time markers
 python - <<'PY'
 import soundfile as sf, numpy as np
@@ -628,8 +630,8 @@ git commit -m "M1: parity harness — gen_baseline.py + parity.hpp; baseline fix
 - [ ] **Step 1: Vendor audio_io from parakeet**
 
 ```bash
-cp /home/mudler/_git/parakeet.cpp/src/audio_io.hpp src/audio_io.hpp
-cp /home/mudler/_git/parakeet.cpp/src/audio_io.cpp src/audio_io.cpp
+cp WORKSPACE/parakeet.cpp/src/audio_io.hpp src/audio_io.hpp
+cp WORKSPACE/parakeet.cpp/src/audio_io.cpp src/audio_io.cpp
 ```
 Adapt namespace to `mt`. (WAV parse + linear resample to 16k mono; no code change needed beyond namespace.)
 
@@ -687,8 +689,8 @@ git add -A && git commit -m "M1: audio_io (wav->16k mono)"
 - [ ] **Step 1: Vendor fft, write mel header**
 
 ```bash
-cp /home/mudler/_git/parakeet.cpp/src/fft.cpp src/fft.cpp
-cp /home/mudler/_git/parakeet.cpp/src/fft.hpp src/fft.hpp
+cp WORKSPACE/parakeet.cpp/src/fft.cpp src/fft.cpp
+cp WORKSPACE/parakeet.cpp/src/fft.hpp src/fft.hpp
 ```
 Adapt namespace to `mt`. `src/mel.hpp`:
 ```cpp

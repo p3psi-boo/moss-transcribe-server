@@ -1,0 +1,15 @@
+title = "moss-transcribe-server secret scanning"
+
+[extend]
+useDefault = true
+
+# The upstream converter test names a tensor, not a credential. Limit the
+# exception to this exact extracted value, rule and file; retain all other rules.
+[[rules]]
+id = "generic-api-key"
+  [[rules.allowlists]]
+  description = "Known model tensor name in inherited converter assertion"
+  condition = "AND"
+  regexTarget = "secret"
+  regexes = ['''^qwen3\.blk\.0\.attn_q\.weight$''']
+  paths = ['''(^|/)tests/python/check_convert\.py$''']

@@ -1,0 +1,23 @@
+{
+  "binary": "/opt/moss-longform/releases/RELEASE/bin/moss-transcribe",
+  "model": "/opt/moss-longform/models/moss-transcribe-q8_0.gguf",
+  "binary_sha256": "BINARY_SHA256",
+  "model_sha256": "MODEL_SHA256",
+  "library_path": "/opt/moss-longform/releases/RELEASE/lib",
+  "state_dir": "/var/lib/moss-longform",
+  "require_gpu": true,
+  "timeout_seconds": 3600,
+  "kv_budget_mib": 8192,
+  "prefill_chunk": 512,
+  "max_input_bytes": 134217728,
+  "max_audio_seconds": 3600,
+  "max_output_tokens": 32768,
+  "max_pending": 20,
+  "min_free_bytes": 5368709120,
+  "max_spool_bytes": 21474836480,
+  "http": {
+    "host": "127.0.0.1",
+    "port": 18090,
+    "token_file": "/etc/moss-longform/api-token"
+  }
+}

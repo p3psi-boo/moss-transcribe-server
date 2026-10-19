@@ -10,6 +10,18 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <cerrno>
+#include <climits>
+#include <exception>
+
+static bool parse_nonnegative(const char* value, int& out) {
+    char* end = nullptr;
+    errno = 0;
+    const long n = std::strtol(value, &end, 10);
+    if (errno || end == value || *end || n < 0 || n > INT_MAX) return false;
+    out = int(n);
+    return true;
+}
 
 static int cmd_info(int argc, char** argv) {
     if (argc < 3) {
@@ -34,18 +46,41 @@ static int cmd_transcribe(int argc, char** argv) {
     if (argc < 4) {
         std::fprintf(stderr,
             "usage: moss-transcribe transcribe <model.gguf> <audio.wav> "
-            "[--max-new N] [--format text|srt|ass|json]\n");
+            "[--max-new N] [--format text|srt|ass|json] [--prefill-chunk N] "
+            "[--kv-type f32|f16|q8_0] [--attention eager|tiled] [--kv-budget-mib N]\n");
         return 2;
     }
     const char* gguf = argv[2];
     const char* wav  = argv[3];
     int max_new = -1;  // resolved from config below if not overridden
+    mt::DecoderOptions options;
+    options.prefill_chunk = 512;
+    options.kv_type = GGML_TYPE_F16;
+    options.tiled_attention = true;
     std::string format = "text";
     for (int i = 4; i < argc; ++i) {
         if (std::strcmp(argv[i], "--max-new") == 0 && i + 1 < argc) {
-            max_new = std::atoi(argv[++i]);
+            if (!parse_nonnegative(argv[++i], max_new) || max_new == 0) return 2;
         } else if (std::strcmp(argv[i], "--format") == 0 && i + 1 < argc) {
             format = argv[++i];
+        } else if (std::strcmp(argv[i], "--prefill-chunk") == 0 && i + 1 < argc) {
+            if (!parse_nonnegative(argv[++i], options.prefill_chunk)) return 2;
+        } else if (std::strcmp(argv[i], "--kv-budget-mib") == 0 && i + 1 < argc) {
+            int mib = 0;
+            if (!parse_nonnegative(argv[++i], mib) || mib == 0) return 2;
+            options.max_kv_bytes = size_t(mib) << 20;
+        } else if (std::strcmp(argv[i], "--kv-type") == 0 && i + 1 < argc) {
+            const std::string type = argv[++i];
+            if (type == "f32") options.kv_type = GGML_TYPE_F32;
+            else if (type == "f16") options.kv_type = GGML_TYPE_F16;
+            else if (type == "q8_0") options.kv_type = GGML_TYPE_Q8_0;
+            else { std::fprintf(stderr, "invalid KV type\n"); return 2; }
+        } else if (std::strcmp(argv[i], "--attention") == 0 && i + 1 < argc) {
+            const std::string mode = argv[++i];
+            if (mode != "eager" && mode != "tiled") return 2;
+            options.tiled_attention = mode == "tiled";
+        } else {
+            std::fprintf(stderr, "unknown or incomplete option: %s\n", argv[i]); return 2;
         }
     }
     if (format != "text" && format != "srt" && format != "ass" && format != "json") {
@@ -60,7 +95,12 @@ static int cmd_transcribe(int argc, char** argv) {
         max_new = m.config().default_max_new_tokens > 0
                       ? m.config().default_max_new_tokens : 5120;
     }
-    std::string text = mt::transcribe_wav(m, wav, max_new);
+    std::string text;
+    try {
+        text = mt::transcribe_wav(m, wav, max_new, options);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "inference error: %s\n", e.what()); return 1;
+    }
     if (text.empty()) { std::fprintf(stderr, "transcription failed\n"); return 1; }
 
     if (format == "text") {

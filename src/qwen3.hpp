@@ -30,6 +30,6 @@ Qwen3LayerOut qwen3_layer_forward(struct ggml_context* ctx, struct ggml_tensor* 
     const Qwen3Layer& w, const Qwen3Hparams& hp,
     struct ggml_cgraph* gf = nullptr,
     struct ggml_tensor* k_cache = nullptr, struct ggml_tensor* v_cache = nullptr,
-    int past_seq = 0);
+    int past_seq = 0, bool tiled_attention = false);
 }  // namespace mt
 #endif

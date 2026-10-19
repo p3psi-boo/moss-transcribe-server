@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if [ "$(id -u)" = 0 ]; then
+    exec /usr/sbin/runuser -u moss -- /opt/moss-longform/current/bin/moss-service \
+        --config /opt/moss-longform/current/config.json "$@"
+fi
+exec /opt/moss-longform/current/bin/moss-service \
+    --config /opt/moss-longform/current/config.json "$@"

@@ -9,6 +9,15 @@ macro(mt_add_test name)
 endmacro()
 
 mt_add_test(test_audio_io)
+mt_add_test(test_attention)
+mt_add_test(test_decoder_chunking)
+set_tests_properties(test_decoder_chunking PROPERTIES LABELS "model")
+add_test(NAME test_decoder_q8_precision COMMAND test_decoder_chunking --experimental-q8)
+set_tests_properties(test_decoder_q8_precision PROPERTIES LABELS "model;experimental"
+  SKIP_RETURN_CODE 77 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_executable(prefill_probe prefill_probe.cpp)
+target_link_libraries(prefill_probe PRIVATE moss-transcribe)
+target_include_directories(prefill_probe PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 mt_add_test(test_mel)
 set_tests_properties(test_mel PROPERTIES LABELS "model")
