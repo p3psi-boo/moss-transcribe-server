@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "platform": "ubuntu24.04-x86_64",
+  "cuda_series": "12.6",
+  "architecture": "sm_61",
+  "source": {
+    "index_url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/Packages.gz",
+    "index_sha256": "ace6fab32f0e4f005f78d2cdc0645c91707be7bf14a4c7f734f92a12cdd1407d"
+  },
+  "packages": [
+    {
+      "name": "cuda-cccl-12-6",
+      "version": "12.6.77-1",
+      "bytes": 973932,
+      "sha256": "aaae4e3e535809ad9fc41922e97306be316a95c58e2800290439bc112befb78d",
+      "filename": "cuda-cccl-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-cccl-12-6_12.6.77-1_amd64.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-crt-12-6",
+      "version": "12.6.85-1",
+      "bytes": 77366,
+      "sha256": "84173e36605201abeb9d4e1563a2b6348c4c42e501ff0a12744dba0cf859ab8e",
+      "filename": "cuda-crt-12-6_12.6.85-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-crt-12-6_12.6.85-1_amd64.deb",
+      "depends": "cuda-cudart-dev-12-6, build-essential"
+    },
+    {
+      "name": "cuda-cudart-12-6",
+      "version": "12.6.77-1",
+      "bytes": 166150,
+      "sha256": "3720e62761586b00d3991fcdc7b5aa32c6e45c19f1b344d335301b9570907c2e",
+      "filename": "cuda-cudart-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-cudart-12-6_12.6.77-1_amd64.deb",
+      "depends": "cuda-toolkit-config-common | cuda-cudart-11-2, cuda-toolkit-12-config-common | cuda-cudart-11-2, cuda-toolkit-12-6-config-common"
+    },
+    {
+      "name": "cuda-cudart-dev-12-6",
+      "version": "12.6.77-1",
+      "bytes": 1025712,
+      "sha256": "c9920d6ff4368b657e91ef405b5283c3e85f7507d2420e4220282685efb959e2",
+      "filename": "cuda-cudart-dev-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-cudart-dev-12-6_12.6.77-1_amd64.deb",
+      "depends": "cuda-cudart-12-6 (>= 12.6.77), cuda-cccl-12-6, cuda-driver-dev-12-6 (>= 12.6.77)"
+    },
+    {
+      "name": "cuda-cuobjdump-12-6",
+      "version": "12.6.77-1",
+      "bytes": 221458,
+      "sha256": "7e696d3a10d6b43c7fadbcb5e5c1b7e53db8b1259a93518ed734948768468139",
+      "filename": "cuda-cuobjdump-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-cuobjdump-12-6_12.6.77-1_amd64.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-driver-dev-12-6",
+      "version": "12.6.77-1",
+      "bytes": 28968,
+      "sha256": "f5de67a0c72dae56eb81a12ef79eae9d7444255f1b3887c9920f5d8af362852a",
+      "filename": "cuda-driver-dev-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-driver-dev-12-6_12.6.77-1_amd64.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-nvcc-12-6",
+      "version": "12.6.85-1",
+      "bytes": 32628760,
+      "sha256": "a2e6f3d3709cf5ba4340282e1317518d17b406d536d4101519f463ab20d95385",
+      "filename": "cuda-nvcc-12-6_12.6.85-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-nvcc-12-6_12.6.85-1_amd64.deb",
+      "depends": "cuda-cudart-dev-12-6, build-essential, cuda-nvvm-12-6 (= 12.6.85-1), cuda-crt-12-6 (= 12.6.85-1)"
+    },
+    {
+      "name": "cuda-nvdisasm-12-6",
+      "version": "12.6.77-1",
+      "bytes": 49899304,
+      "sha256": "c36030eaa14ec1fcac53021071e71317251bd3aaa5d96008b8e276f50fc1cb2c",
+      "filename": "cuda-nvdisasm-12-6_12.6.77-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-nvdisasm-12-6_12.6.77-1_amd64.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-nvvm-12-6",
+      "version": "12.6.85-1",
+      "bytes": 17893540,
+      "sha256": "f35794e07ee8d34ab2497f1e6bfd774ec9c4f34f7d7d2359bc29a9195ea4b6f2",
+      "filename": "cuda-nvvm-12-6_12.6.85-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-nvvm-12-6_12.6.85-1_amd64.deb",
+      "depends": "build-essential"
+    },
+    {
+      "name": "cuda-toolkit-12-6-config-common",
+      "version": "12.6.77-1",
+      "bytes": 16464,
+      "sha256": "d32cbbff47ac7064fd0a1a9d6e18e7a0868eefad51ebe0ec1b0a9ac61a183f26",
+      "filename": "cuda-toolkit-12-6-config-common_12.6.77-1_all.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-toolkit-12-6-config-common_12.6.77-1_all.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-toolkit-12-config-common",
+      "version": "12.9.79-1",
+      "bytes": 16628,
+      "sha256": "ff767f224df30dc19faaf5b8b8f0393aadfa1ae9623aaeef7cdcbcc15b2f4271",
+      "filename": "cuda-toolkit-12-config-common_12.9.79-1_all.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-toolkit-12-config-common_12.9.79-1_all.deb",
+      "depends": ""
+    },
+    {
+      "name": "cuda-toolkit-config-common",
+      "version": "13.4.92-1",
+      "bytes": 17434,
+      "sha256": "d48a133606d0b286c41cde1fc5b07da7197ccdc8291ceb7ba51cadb85552f918",
+      "filename": "cuda-toolkit-config-common_13.4.92-1_all.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-toolkit-config-common_13.4.92-1_all.deb",
+      "depends": ""
+    },
+    {
+      "name": "libcublas-12-6",
+      "version": "12.6.4.1-1",
+      "bytes": 257490204,
+      "sha256": "0a8e7e2c66a458df99e7a57b61e15fe5b2fc5406c29703670390f551c9133193",
+      "filename": "libcublas-12-6_12.6.4.1-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/libcublas-12-6_12.6.4.1-1_amd64.deb",
+      "depends": "cuda-toolkit-config-common | cuda-cudart-11-2, cuda-toolkit-12-config-common | cuda-cudart-11-2, cuda-toolkit-12-6-config-common"
+    },
+    {
+      "name": "libcublas-dev-12-6",
+      "version": "12.6.4.1-1",
+      "bytes": 277381730,
+      "sha256": "e12f6de3dc9be176dadfdc81637453b609a8e35faba5fb934178290e29a4132b",
+      "filename": "libcublas-dev-12-6_12.6.4.1-1_amd64.deb",
+      "url": "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/libcublas-dev-12-6_12.6.4.1-1_amd64.deb",
+      "depends": "libcublas-12-6 (>= 12.6.4.1)"
+    }
+  ]
+}

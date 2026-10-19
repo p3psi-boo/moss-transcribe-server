@@ -29,6 +29,10 @@ before exposure to untrusted clients.
 
 ## Build and dependency provenance
 
+The canonical locked build is `nix build .#moss-service`; see
+[dependency-locking.md](dependency-locking.md) for pinned compilers, OpenSSL,
+SQLite and optional Python tooling. The following is the manual compatibility path.
+
 Inside Ubuntu 24.04:
 
 ```sh

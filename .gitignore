@@ -44,3 +44,8 @@ benchmarks/demo/out/
 *.vtt
 *.srt
 *.ass
+
+# Nix result links and local Python environment
+/result
+/result-*
+.direnv/

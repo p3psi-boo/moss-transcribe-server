@@ -2,7 +2,7 @@
 
 **A C++ server for MOSS transcription and speaker diarization, with a durable job queue and an asynchronous HTTP API.**
 
-[简体中文](README.zh-CN.md) · [API](docs/native-api.md) · [Operations](docs/service-operations.md) · [Validation](docs/pascal-validation.md)
+[简体中文](README.zh-CN.md) · [API](docs/native-api.md) · [Operations](docs/service-operations.md) · [Validation](docs/pascal-validation.md) · [Dependency locks](docs/dependency-locking.md)
 
 Built on [localai-org/moss-transcribe.cpp](https://github.com/localai-org/moss-transcribe.cpp)
 and [ggml](https://github.com/ggml-org/ggml), for the
@@ -48,7 +48,25 @@ The inference allocator is process-global. A worker executes **one inference at
 a time**. Multiple GPUs need separate processes and state directories; automatic
 multi-GPU scheduling, continuous batching and resident model serving are not implemented.
 
-## Build and test without a GPU or model
+## Locked builds and development
+
+```bash
+nix build --no-update-lock-file .#moss-service
+nix build --no-update-lock-file .#moss-transcribe-cpu
+nix flake check --no-update-lock-file --print-build-logs
+nix develop -c uv sync --locked --group convert
+```
+
+`flake.lock` pins the C++ toolchain/system-library closure; `uv.lock` pins optional
+Python tooling and hashes. `cuda.lock.json` pins the Ubuntu CUDA archive set;
+`nix build .#moss-transcribe-cuda` builds Pascal inference with locked Nix CUDA
+components. See [dependency locking](docs/dependency-locking.md) for scope,
+updates, CUDA checks and runtime-closure deployment.
+
+## Manual Ubuntu build and test without a GPU or model
+
+This is the portability/compatibility path; apt package versions follow the OS
+repositories rather than the canonical Nix lock.
 
 Linux is the supported service platform; Ubuntu 24.04 is the tested deployment environment.
 

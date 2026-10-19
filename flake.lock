@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "ggml-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1782473863,
+        "narHash": "sha256-EYy8zfqNgWoT8fJ9OsetOYUNVmOB9HQbuVs/ybzUkL8=",
+        "owner": "ggml-org",
+        "repo": "ggml",
+        "rev": "eced84c86f8b012c752c016f7fe789adea168e1e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ggml-org",
+        "repo": "ggml",
+        "rev": "eced84c86f8b012c752c016f7fe789adea168e1e",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1790689126,
+        "narHash": "sha256-ilerN1WLSvF+HMjziC/Wv99J5y02maDH+6hZPwsORKg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "b4fd65b198c599cbe814fcb9f42d25d021595ec9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "b4fd65b198c599cbe814fcb9f42d25d021595ec9",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ggml-src": "ggml-src",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

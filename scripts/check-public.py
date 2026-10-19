@@ -37,7 +37,7 @@ def source_paths():
     return sorted(p for name in names if name and (p := ROOT/name).is_file())
 
 
-def findings(data, name, infrastructure=True, private_markers=()):
+def findings(data, name, infrastructure=True, private_markers=(), version_literals=()):
     result = [kind for kind, pattern in SECRETS.items() if pattern.search(data)]
     if b'\0' in data:
         return result
@@ -48,6 +48,7 @@ def findings(data, name, infrastructure=True, private_markers=()):
         for candidate in IPV4.findall(text):
             try: address = ipaddress.ip_address(candidate)
             except ValueError: continue
+            if str(address) in version_literals: continue
             if str(address) != '0.0.0.0' and not any(address in net for net in ALLOWED_NETWORKS):
                 result.append('non-example-ipv4'); break
     return [f'{name}: {kind}' for kind in result]
@@ -73,7 +74,13 @@ def main():
             problems.append(f'{name}: runtime-or-secret-file')
         if b'\0' in data and not name.startswith(BINARY_PREFIXES):
             problems.append(f'{name}: unexpected-binary')
-        problems.extend(findings(data, name, infrastructure=not name.startswith('third_party/'), private_markers=private_markers))
+        # cuBLAS uses a four-component version that resembles an IPv4 address.
+        # Restrict this exception to the actual locked cuBLAS value and its two
+        # manifests; deployment marker/credential checks still apply everywhere.
+        versions = ()
+        if name in ('build-dependencies.lock.json', 'cuda.lock.json'):
+            versions = (json.loads((ROOT/'build-dependencies.lock.json').read_text())['libcublas'],)
+        problems.extend(findings(data, name, infrastructure=not name.startswith('third_party/'), private_markers=private_markers, version_literals=versions))
         if p.suffix == '.md':
             text = re.sub(r'```.*?```', '', data.decode('utf-8'), flags=re.S)
             for target in re.findall(r'\]\(([^\s)]+)', text):

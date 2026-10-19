@@ -3,7 +3,14 @@
 Start with the [architecture and API](docs/native-api.md), then the
 [long-recording execution design](docs/longform-design.md).
 
-## Local checks
+## Locked checks
+
+Use `nix flake check --no-update-lock-file` for the canonical toolchain and all
+model-free checks. See [dependency locking](docs/dependency-locking.md) before
+changing a dependency. Python tooling uses `uv sync --locked` with opt-in groups;
+`scripts/requirements.txt` is generated, not an independently maintained input.
+
+## Manual compatibility checks
 
 Ubuntu 24.04, a C++17 compiler, CMake, OpenSSL 3 development headers, SQLite
 headers and Python 3.11+ are sufficient for the native service checks:

@@ -15,6 +15,14 @@ container. Install/configure the NVIDIA driver on the host, not inside a contain
 The API defaults to `127.0.0.1:18090` inside that environment. There is no automatic
 firewall opening, service-discovery registration, reverse proxy or TLS endpoint.
 
+## Locked build option
+
+[Dependency locking](dependency-locking.md) describes the canonical Nix closure,
+optional uv tooling groups and exact CUDA archive verification. The following apt
+path remains for the existing Ubuntu/systemd deployment layout; general Ubuntu
+compiler/system packages are not an equivalent full lock. New Nix artifacts need
+their Nix runtime closure on the target; this does not replace a running release.
+
 ## Build prerequisites
 
 In the deployment environment:
@@ -30,7 +38,7 @@ scripts/build-service.sh         # Native API / queue / worker
 ```
 
 `bootstrap-ubuntu.sh` is an optional Ubuntu 24.04 CUDA-toolchain setup helper. It
-changes apt configuration and installs development packages; review it before
+installs development packages and hash-verified CUDA archives; review it before
 using it on a machine that already has its own CUDA packaging policy. It installs
 no GPU kernel driver.
 

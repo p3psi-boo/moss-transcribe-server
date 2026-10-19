@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
-# Run inside an Ubuntu 24.04 Incus GPU container; never installs a GPU driver.
+# Ubuntu convenience path: CUDA Debian archives are exact-version/hash locked.
+# For a fully locked compiler/system-library closure, use flake.nix instead.
+# Never installs a GPU kernel driver.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+cd "$(dirname "$0")/.."
 . /etc/os-release
 [[ "$ID:$VERSION_ID" == ubuntu:24.04 ]]
 apt-get update
 apt-get install -y --no-install-recommends build-essential cmake ninja-build git \
   curl ca-certificates python3 ffmpeg time libsqlite3-dev libssl-dev jq
-keyring=$(mktemp --suffix=.deb)
-trap 'rm -f "$keyring"' EXIT
-curl --fail --location --retry 3 \
-  https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb \
-  -o "$keyring"
-dpkg -i "$keyring"
-apt-get update
-apt-get install -y --no-install-recommends cuda-nvcc-12-6 cuda-cudart-dev-12-6 \
-  cuda-driver-dev-12-6 libcublas-dev-12-6 cuda-cccl-12-6 cuda-cuobjdump-12-6 cuda-nvdisasm-12-6
-mkdir -p /opt/moss-longform/artifacts
-dpkg-query -W > /opt/moss-longform/artifacts/packages.tsv
+# No mutable NVIDIA apt repository or unverified keyring installer is needed:
+# download each NVIDIA archive by its locked URL and verify size and SHA-256.
+manifest=$(mktemp)
+trap 'rm -f "$manifest"' EXIT
+python3 scripts/cuda-toolchain.py fetch > "$manifest"
+mapfile -t debs < "$manifest"
+(( ${#debs[@]} > 0 ))
+apt-get install -y --no-install-recommends "${debs[@]}"
+python3 scripts/cuda-toolchain.py verify-installed
+mkdir -p artifacts
+dpkg-query -W > artifacts/packages.tsv
 /usr/local/cuda-12.6/bin/nvcc --version
 nvidia-smi

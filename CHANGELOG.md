@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Locked Nix native/CPU/Pascal build inputs and a generated dependency-version manifest.
+- Hash-pinned uv tooling groups and generated conversion requirements.
+- Exact CUDA Debian archive versions/checksums, verification tooling and lock CI.
 - C++17 HTTP job API, durable SQLite queue, worker and local CLI.
 - Idempotent uploads, bounded admission, durable result commits and failure recovery.
 - Independent API/worker systemd units and versioned deployment snapshots.

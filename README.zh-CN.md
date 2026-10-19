@@ -22,7 +22,23 @@
 模型下载和 benchmark 工具。每个 worker 同时只运行一个推理子进程；
 尚未实现模型常驻、连续 batching、自动多卡调度或流式 ASR。
 
-## 无 GPU 测试
+## 锁定依赖的构建
+
+```bash
+nix build --no-update-lock-file .#moss-service
+nix build --no-update-lock-file .#moss-transcribe-cpu
+nix flake check --no-update-lock-file --print-build-logs
+nix develop -c uv sync --locked --group convert
+```
+
+`flake.lock` 固定 C++ 工具链与系统库闭包，`uv.lock` 固定 Python 工具及工件哈希；
+`cuda.lock.json` 固定 14 个 NVIDIA SDK Debian 包的版本和 SHA-256。
+CUDA Nix 构建使用 `nix build .#moss-transcribe-cuda`，固定 sm_61 与兼容的宿主编译器。
+依赖范围、升级流程和驱动边界见 [依赖锁定](docs/dependency-locking.md)。
+
+## 手工 Ubuntu 无 GPU 测试
+
+以下作为兼容性路径，通用 apt 包不等同于完整的 Nix 依赖闭包锁定。
 
 ```bash
 git submodule update --init --recursive

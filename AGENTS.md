@@ -20,3 +20,8 @@ Independent long-recording service downstream of localai-org/moss-transcribe.cpp
   steady-state throughput and recognition/diarization accuracy.
 - Run scripts/check-public.py before preparing a public commit. Deployment examples
   use placeholders, not infrastructure addresses or personal home directories.
+
+- Prefer `nix flake check --no-update-lock-file` for canonical model-free validation.
+- Python tools use `uv sync --locked`; serving has no Python package dependency.
+- Keep flake, version manifest, uv export and CUDA lock mutually consistent;
+  dependency upgrades are deliberate reviewed changes, never an implicit build step.

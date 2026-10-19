@@ -23,14 +23,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Source hygiene and dependency hashes
-        run: python3 scripts/check-public.py
+        run: |
+          python3 scripts/check-public.py
+          python3 scripts/check-dependencies.py
       - name: Shell and Python syntax
         run: |
           find scripts deploy -type f \( -name '*.sh' -o -name mossctl \) -print0 | xargs -0 -n1 bash -n
           python3 - <<'PY'
           import ast
           from pathlib import Path
-          for root in ('scripts', 'tests/service'):
+          for root in ('scripts', 'tests/service', 'tests/tooling'):
               for p in Path(root).glob('*.py'):
                   ast.parse(p.read_text(), filename=str(p))
           PY
@@ -69,3 +71,48 @@ jobs:
         env:
           MTD_DEVICE: cpu
         run: ctest --test-dir build-cpu -LE model --output-on-failure
+
+
+  locked-builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the pinned Nix bootstrap script
+        id: nix-bootstrap
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, urllib.request
+          spec = json.loads(pathlib.Path('nix/ci-bootstrap.lock.json').read_text())
+          data = urllib.request.urlopen(spec['url'], timeout=60).read()
+          assert hashlib.sha256(data).hexdigest() == spec['sha256'], 'Nix installer checksum mismatch'
+          path = pathlib.Path(os.environ['RUNNER_TEMP']) / 'nix-install-verified.sh'
+          path.write_bytes(data)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('script=' + path.as_uri() + '\n')
+          PY
+      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+        with:
+          install_url: ${{ steps.nix-bootstrap.outputs.script }}
+      - name: Verify the Nix evaluator version
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          expected = json.load(open('nix/ci-bootstrap.lock.json'))['version']
+          actual = subprocess.check_output(['nix', '--version'], text=True).split()[-1]
+          assert actual == expected, 'Nix evaluator version drift'
+          PY
+      - name: Verify the Nix dependency version manifest
+        run: |
+          nix eval --no-update-lock-file .#dependencyVersions.x86_64-linux --json > actual-versions.json
+          python3 - <<'PY'
+          import json
+          assert json.load(open('actual-versions.json')) == json.load(open('build-dependencies.lock.json')), 'Nix dependency manifest drift'
+          PY
+          rm actual-versions.json
+      - name: Locked native, CPU, Python and CUDA-metadata checks
+        run: nix flake check --no-update-lock-file --print-build-logs --cores 2
+      - name: Evaluate Pascal build without requiring GPU access
+        run: nix eval --no-update-lock-file .#packages.x86_64-linux.moss-transcribe-cuda.drvPath --raw

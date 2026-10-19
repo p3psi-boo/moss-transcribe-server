@@ -15,8 +15,8 @@ import unittest
 import wave
 
 ROOT = Path(__file__).resolve().parents[2]
-BINARY = ROOT / 'build-service/moss-service'
-ENGINE = ROOT / 'build-service/moss-test-engine'
+BINARY = Path(os.environ.get('MOSS_SERVICE_BINARY', ROOT / 'build-service/moss-service'))
+ENGINE = Path(os.environ.get('MOSS_TEST_ENGINE', ROOT / 'build-service/moss-test-engine'))
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()

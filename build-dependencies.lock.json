@@ -1,0 +1,16 @@
+{
+    "cmake": "4.4.3",
+    "compiler": "13.5.0",
+    "cudaHostCompiler": "13.5.0",
+    "cudaPackagingFix": "preserve-output-arrays-v1",
+    "cuda_cccl": "12.6.77",
+    "cuda_cudart": "12.6.77",
+    "cuda_nvcc": "12.6.85",
+    "libcublas": "12.6.4.1",
+    "ninja": "1.13.2",
+    "nixpkgs": "b4fd65b198c599cbe814fcb9f42d25d021595ec9",
+    "openssl": "3.5.8",
+    "python": "3.12.14",
+    "sqlite": "3.53.3",
+    "uv": "0.12.17"
+}

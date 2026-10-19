@@ -1,0 +1,36 @@
+[project]
+name = "moss-transcribe-server-tools"
+version = "0.1.0.dev0"
+description = "Development-only conversion and benchmark tools for the native C++ server"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+convert = [
+  "torch==2.8.0",
+  "transformers>=5.0.0,<6.0.0",
+  "safetensors>=0.6.2",
+  "gguf",
+  "numpy>=1.26,<3",
+  "librosa>=0.11.0",
+  "soundfile>=0.12",
+  "protobuf",
+  "sentencepiece",
+  "accelerate>=1.0",
+]
+benchmark = ["yt-dlp", "matplotlib"]
+
+[tool.uv]
+package = false
+default-groups = []
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+# Conversion/parity tooling is CPU-only. This avoids pulling an unrelated CUDA
+# PyTorch stack into the C++/CUDA build or assuming recent wheels support Pascal.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
